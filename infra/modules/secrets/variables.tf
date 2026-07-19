@@ -10,11 +10,6 @@ variable "secret_name" {
   default     = "assignment-db-credentials"
 }
 
-variable "lab_role_name" {
-  description = "Name of the existing AWS Academy IAM role backing LabInstanceProfile, to be granted read access to the secret."
-  type        = string
-  default     = "LabRole"
-}
 
 variable "db_host" {
   description = "RDS endpoint address."

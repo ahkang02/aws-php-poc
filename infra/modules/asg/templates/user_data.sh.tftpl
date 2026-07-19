@@ -17,10 +17,10 @@ DB_PASS=$(echo "$SECRET_JSON" | jq -r .password)
 DB_NAME=$(echo "$SECRET_JSON" | jq -r .dbname)
 
 cat <<EOF > /etc/httpd/conf.d/assignment-env.conf
-SetEnv DB_HOST "assignment-rds.cmlswzhtjo0y.us-east-1.rds.amazonaws.com"
-SetEnv DB_USER "aws_admin"
-SetEnv DB_PASS "Admin1234!!!!"
-SetEnv DB_NAME "assignment"
+SetEnv DB_HOST "$DB_HOST"
+SetEnv DB_USER "$DB_USER"
+SetEnv DB_PASS "$DB_PASS"
+SetEnv DB_NAME "$DB_NAME"
 SetEnv S3_BUCKET "${artifact_bucket}"
 SetEnv AWS_REGION "${aws_region}"
 EOF

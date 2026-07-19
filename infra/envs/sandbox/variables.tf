@@ -43,11 +43,7 @@ variable "instance_profile_name" {
   default     = "LabInstanceProfile"
 }
 
-variable "lab_role_name" {
-  description = "Existing AWS Academy IAM role backing the instance profile, granted read access to the DB secret."
-  type        = string
-  default     = "LabRole"
-}
+
 
 variable "db_name" {
   type    = string
