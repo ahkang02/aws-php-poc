@@ -44,10 +44,14 @@ jobs:
           terraform init -input=false
           echo "SCHEMA_BUCKET=$(terraform output -raw s3_bucket_name)" >> "$GITHUB_ENV"
 
-      - name: Upload schema.sql and seed script to S3
+      - name: Upload schema.sql, seed script, and sample images to S3
         run: |
           aws s3 cp event-ticketing/schema.sql "s3://${{ env.SCHEMA_BUCKET }}/${{ env.SCHEMA_KEY }}"
           aws s3 cp infra/scripts/seed-db.sh "s3://${{ env.SCHEMA_BUCKET }}/${{ env.SCRIPT_KEY }}"
+          # Upload sample event images so the seed data's image_url references
+          # resolve. seed-db.sh will rewrite the DB paths to S3 URLs after import.
+          aws s3 sync event-ticketing/uploads/ "s3://${{ env.SCHEMA_BUCKET }}/uploads/" \
+            --exclude "index.html"
 
       - name: Run seed script on a running app instance via SSM
         run: |
@@ -69,7 +73,7 @@ jobs:
             --parameters '{"commands":[
               "aws s3 cp s3://${{ env.SCHEMA_BUCKET }}/${{ env.SCRIPT_KEY }} /tmp/seed-db.sh",
               "chmod +x /tmp/seed-db.sh",
-              "AWS_REGION=${{ env.AWS_REGION }} /tmp/seed-db.sh s3://${{ env.SCHEMA_BUCKET }}/${{ env.SCHEMA_KEY }}"
+              "AWS_REGION=${{ env.AWS_REGION }} /tmp/seed-db.sh s3://${{ env.SCHEMA_BUCKET }}/${{ env.SCHEMA_KEY }} ${{ env.SCHEMA_BUCKET }}"
             ]}' \
             --query "Command.CommandId" --output text)
 
