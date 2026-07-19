@@ -126,6 +126,7 @@ jobs:
             --targets "Key=tag:App,Values=${{ env.APP_TAG }}" \
             --comment "${{ env.APP_TAG }} deploy" \
             --parameters '{"commands":[
+              "cloud-init status --wait",
               "aws s3 cp s3://${{ env.ARTIFACT_BUCKET }}/${{ env.ARTIFACT_PREFIX }}/assignment-app.zip /tmp/assignment-app.zip",
               "sudo rm -rf /var/www/html/*",
               "sudo unzip -o /tmp/assignment-app.zip -d /var/www/html",
