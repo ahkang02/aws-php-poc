@@ -31,7 +31,7 @@ if ($uid = current_user_id()) {
     $stmt->close();
 }
 
-$pageTitle = 'Society Event Ticketing';
+$pageTitle = 'Society Event Ticketing Testing CD Pipeline Whether It Works OR NOT';
 require 'partials/header.php';
 ?>
 <section class="hero">
