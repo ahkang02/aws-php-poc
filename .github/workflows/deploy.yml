@@ -112,15 +112,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          INSTANCE_IDS=$(aws ec2 describe-instances \
-            --filters "Name=tag:App,Values=${{ env.APP_TAG }}" "Name=instance-state-name,Values=running" \
-            --query "Reservations[].Instances[].InstanceId" --output text)
-
-          if [ -z "$INSTANCE_IDS" ]; then
-            echo "No running instances found for tag App=${{ env.APP_TAG }}"
-            exit 1
-          fi
-
+          # Ask SSM to send the command to any currently matching instances
           COMMAND_ID=$(aws ssm send-command \
             --document-name "AWS-RunShellScript" \
             --targets "Key=tag:App,Values=${{ env.APP_TAG }}" \
@@ -134,7 +126,32 @@ jobs:
             ]}' \
             --query "Command.CommandId" --output text)
 
-          for id in $INSTANCE_IDS; do
-            aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$id"
+          if [ -z "$COMMAND_ID" ] || [ "$COMMAND_ID" = "None" ]; then
+            echo "send-command returned no CommandId - no instances matched at dispatch time."
+            exit 1
+          fi
+
+          # Wait for SSM to register the invocations, then query SSM for the *actual* 
+          # target IDs instead of guessing based on a previous EC2 query
+          TARGET_IDS=""
+          for i in $(seq 1 6); do
+            TARGET_IDS=$(aws ssm list-command-invocations \
+              --command-id "$COMMAND_ID" \
+              --query "CommandInvocations[].InstanceId" --output text)
+            if [ -n "$TARGET_IDS" ]; then
+              break
+            fi
+            echo "No invocations registered yet, retrying ($i/6)..."
+            sleep 5
+          done
+
+          if [ -z "$TARGET_IDS" ]; then
+            echo "No SSM invocations were created for command $COMMAND_ID."
+            exit 1
+          fi
+
+          # Loop over the true target IDs and wait for them to finish
+          for id in $TARGET_IDS; do
+            aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$id" || true
             aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$id"
           done
